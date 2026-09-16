@@ -15,9 +15,9 @@ return new class extends Migration
             $table->id('id_informasi');
             $table->foreignId('id_jenper');
             $table->foreign('id_jenper')->references('id_jenper')->on('jenpers')->onDelete('cascade');
-            $table->string('nama_informasi', 100);
-            $table->string('satuan', 100);
-            $table->string('tarif',100);
+            $table->string('nama_informasi', 1000);
+            $table->string('satuan', 1000);
+            $table->string('tarif',1000);
          
             $table->timestamps();
         });

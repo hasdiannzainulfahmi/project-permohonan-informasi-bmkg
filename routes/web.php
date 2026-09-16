@@ -9,25 +9,28 @@ use App\Http\Controllers\JenperController;
 use App\Http\Controllers\InformasiController;
 use App\Http\Controllers\PermohonanController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TemplateController;
 use App\Http\Middleware\AdminMiddleware;
+use App\Models\Template;
 
 /*
 |--------------------------------------------------------------------------
-| Public Routes (Guest)
+| Public Routes (Guest / Landing Page)
 |--------------------------------------------------------------------------
 */
-// Jika ingin semua diarahkan ke route 'home'
+
+// FIXED: Hanya ada SATU route '/' untuk Landing Page sebelum login agar tidak tabrakan
 Route::get('/', function () {
-    return view('Backend.layout.main'); 
+    // Mengambil data berkas template kosong agar tampil di depan sebelum login
+    $templates = Template::latest()->get();
+    return view('backend.layout.main', compact('templates'));
 });
 
 Route::middleware('guest')->group(function () {
-
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'processLogin'])->name('login.process');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'processRegister'])->name('register.process');
-
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -38,7 +41,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-
     Route::get('/home', [FrontController::class, 'index'])->name('home');
     Route::get('/form_permohonan', [FrontController::class, 'permohonan'])->name('permohonan.form');
     Route::post('/permohonan', [FrontController::class, 'simpan'])->name('permohonan.simpan');
@@ -50,7 +52,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/_data_invoice/{id}', [FrontController::class, 'showInvoice'])->name('invoice.data');
     Route::get('/permohonan/selesai/{id}', [FrontController::class, 'end'])->name('permohonan.selesai');
     Route::get('/notif/read/{id}', [FrontController::class, 'readNotif'])->name('notif.read');
-
 });
 
 /*
@@ -58,17 +59,16 @@ Route::middleware('auth')->group(function () {
 | Backend Routes (Admin Only)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth',AdminMiddleware::class])->group(function () {
+Route::middleware(['auth', AdminMiddleware::class])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Kategori
-    Route::prefix('kategori')->group(function () {
-        Route::get('/', [KategoriController::class, 'index'])->name('kategori.index');
-        Route::post('/store', [KategoriController::class, 'store'])->name('kategori.store');
-        Route::put('/update/{id}', [KategoriController::class, 'update'])->name('kategori.update');
-        Route::delete('/delete/{id}', [KategoriController::class, 'destroy'])->name('kategori.delete');
-    });
+    // FIXED: Route Manajemen Template Berkas dipindahkan ke sini (Selevel dengan /user)
+    // URL diubah menjadi /admin-template agar CSS aset tidak pecah akibat URL bertingkat
+    Route::get('/admin-template', [TemplateController::class, 'index'])->name('admin.template.index');
+    Route::post('/admin-template/store', [TemplateController::class, 'store'])->name('admin.template.store');
+    Route::delete('/admin-template/destroy/{id}', [TemplateController::class, 'destroy'])->name('admin.template.destroy');
+
 
     // Jenper
     Route::prefix('jenper')->group(function () {
@@ -104,17 +104,12 @@ Route::middleware(['auth',AdminMiddleware::class])->group(function () {
         Route::delete('/delete/{id}', [PermohonanController::class, 'destroy'])->name('permohonan.delete');
         Route::get('/{id}', [PermohonanController::class, 'show'])->name('permohonan.show');
         Route::get('/notif/read/{id}', [PermohonanController::class, 'readNotif'])->name('permohonan.notif.read');
-        Route::get('/detail/{id}',
-    [PermohonanController::class, 'detailPemohon']
-)->name('permohonan.detail');
+        Route::get('/detail/{id}', [PermohonanController::class, 'detailPemohon'])->name('permohonan.detail');
     });
 
-    // user
-    
+    // User Management
     Route::get('/user', [AuthController::class, 'index'])->name('user.index');
     Route::post('/user/store', [AuthController::class, 'store'])->name('user.store');
     Route::post('/user/update/{id}', [AuthController::class, 'update'])->name('user.update');
     Route::post('/user/delete/{id}', [AuthController::class, 'delete'])->name('user.delete');
-
-
 });

@@ -48,6 +48,8 @@
                                             <span class="badge bg-warning text-dark">Proses</span>
                                         @elseif($p->status == 'selesai')
                                             <span class="badge bg-success">Selesai</span>
+                                        @elseif($p->status == 'ditolak')
+                                            <span class="badge bg-danger">Tolak</span>
                                         @endif
                                     </td>
                                     <td>{{ $p->no_hp }}</td>

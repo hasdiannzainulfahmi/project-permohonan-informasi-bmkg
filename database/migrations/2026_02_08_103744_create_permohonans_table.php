@@ -31,10 +31,10 @@ return new class extends Migration
             $table->string('instansi',100);
             $table->string('no_kk',50);
             $table->string('poto_ktp',150);
-            $table->string('alamat',100);
+            $table->string('alamat',1000);
 
             // STATUS
-            $table->enum('status',['pending','proses','selesai'])->default('pending');
+            $table->enum('status',['pending','proses','selesai','ditolak'])->default('pending');
 
             // 🔥 TAMBAHAN WAKTU (REKOMENDASI TERBAIK)
             $table->timestamp('waktu_diajukan')->nullable();

@@ -14,10 +14,7 @@ class Jenper extends Model
     ];
 
 
-    public function kategoris()
-{
-    return $this->hasMany(Kategori::class, 'id_jenper', 'id_jenper');
-}
+ 
 
    public function informasis()
     {

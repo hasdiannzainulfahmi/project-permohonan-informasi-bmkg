@@ -41,6 +41,16 @@ class StatusPermohonanUpdated extends Notification
                 ];
             }
 
+            if ($this->status === 'pending') {
+
+                return [
+                    'tipe' => 'user',
+                    'judul' => 'Billing Telah Diterbitkan',
+                    'pesan' => 'Billing permohonan Anda telah diterbitkan. Silakan download billing dan lakukan pembayaran.',
+                    'permohonan_id' => $this->permohonan->id_permohonan
+                ];
+            }
+
             if ($this->status === 'proses') {
                 return [
                     'tipe' => 'admin',

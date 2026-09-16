@@ -108,55 +108,95 @@ class PermohonanController extends Controller
         return view('Backend.Permohonan.update_permohonan', compact('p'));
     }
 
-    // 🔥 UPDATE STATUS + WAKTU OTOMATIS
+    // 🔥 UPDATE STATUS + ALASAN TOLAK + WAKTU OTOMATIS
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required',
-            'file_hasil' => 'nullable|file|mimes:pdf,zip,rar,xlsx,csv,jpg,png'
+            'status' => 'required|in:pending,proses,selesai,ditolak',
+
+            // Billing PDF
+            'file_billing' => 'nullable|mimes:pdf|max:5120',
+
+            // File hasil PDF
+            'file_hasil' => 'nullable|mimes:pdf|max:10240',
+
+            // Alasan Ditolak wajib diisi hanya jika status == ditolak
+            'alasan_ditolak' => 'required_if:status,ditolak|nullable|string|max:255',
         ]);
 
         $permohonan = Permohonan::findOrFail($id);
 
-        // 🔥 LOGIKA STATUS + WAKTU
+        /*
+        |--------------------------------------------------------------------------
+        | Upload Billing
+        |--------------------------------------------------------------------------
+        */
+        if ($request->hasFile('file_billing')) {
+            $billing = $request->file('file_billing')->store('billing', 'public');
+            $permohonan->file_billing = $billing;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Upload File Hasil
+        |--------------------------------------------------------------------------
+        */
+        if ($request->hasFile('file_hasil')) {
+            $hasil = $request->file('file_hasil')->store('hasil', 'public');
+            $permohonan->file_hasil = $hasil;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Update Status & Timestamps
+        |--------------------------------------------------------------------------
+        */
+        $permohonan->status = $request->status;
+
         if ($request->status == 'pending') {
             if (!$permohonan->waktu_diajukan) {
                 $permohonan->waktu_diajukan = now();
             }
-        }
+            $permohonan->alasan_ditolak = null; // Reset jika status balik ke awal
 
-        if ($request->status == 'proses') {
+        } elseif ($request->status == 'proses') {
             if (!$permohonan->waktu_diproses) {
                 $permohonan->waktu_diproses = now();
             }
-        }
+            $permohonan->alasan_ditolak = null;
 
-        if ($request->status == 'selesai') {
+        } elseif ($request->status == 'selesai') {
             if (!$permohonan->waktu_selesai) {
                 $permohonan->waktu_selesai = now();
             }
-        }
+            $permohonan->alasan_ditolak = null;
 
-        // Update status
-        $permohonan->status = $request->status;
-
-        // Upload file hasil
-        if ($request->hasFile('file_hasil')) {
-            $file = $request->file('file_hasil')->store('hasil', 'public');
-            $permohonan->file_hasil = $file;
+        } elseif ($request->status == 'ditolak') {
+            // Simpan alasan penolakan berkas dari admin ke database
+            $permohonan->alasan_ditolak = $request->alasan_ditolak;
+            
+            // Opsional: jika tabel Anda memiliki field waktu ditolak
+            if (isset($permohonan->waktu_ditolak) && !$permohonan->waktu_ditolak) {
+                $permohonan->waktu_ditolak = now();
+            }
         }
 
         $permohonan->save();
 
-        // 🔔 NOTIFIKASI
+        /*
+        |--------------------------------------------------------------------------
+        | Notifikasi Ke User Pemohon
+        |--------------------------------------------------------------------------
+        */
         if ($permohonan->user) {
             $permohonan->user->notify(
-                new StatusPermohonanUpdated($permohonan, 'user')
+                new StatusPermohonanUpdated($permohonan, 'user', $request->status)
             );
         }
 
-        return redirect()->route('permohonan.index')
-            ->with('success', 'Status permohonan berhasil diupdate.');
+        return redirect()
+            ->route('permohonan.index')
+            ->with('success', 'Status permohonan berhasil diperbarui.');
     }
 
     public function readNotif($id)

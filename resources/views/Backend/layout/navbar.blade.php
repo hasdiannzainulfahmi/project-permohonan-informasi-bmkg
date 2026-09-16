@@ -161,8 +161,8 @@
       <li class="submenu-item {{ request()->is('jenper*') ? 'active' : '' }}">
         <a href="{{ route('jenper.index') }}" class="submenu-link">Jenis Permohonan</a>
       </li>
-      <li class="submenu-item {{ request()->is('kategori*') ? 'active' : '' }}">
-        <a href="{{ route('kategori.index') }}" class="submenu-link">Kategori</a>
+      <li class="submenu-item {{ request()->is('template*') ? 'active' : '' }}">
+        <a href="{{ route('admin.template.index') }}" class="submenu-link">template</a>
       </li>
       <li class="submenu-item {{ request()->is('informasi*') ? 'active' : '' }}">
         <a href="{{ route('informasi.index') }}" class="submenu-link">Informasi</a>
